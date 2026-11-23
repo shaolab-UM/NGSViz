@@ -11,7 +11,7 @@ def read_expected(path):
 
 
 def bin_mean(values, points):
-    # 使用 ngsViz 整数边界计算每个 bin 的理论均值。
+    # Use ngsViz integer boundaries to calculate each bin's expected mean.
     size = len(values)
     return [sum(values[i * size // points:(i + 1) * size // points]) /
             ((i + 1) * size // points - i * size // points) for i in range(points)]
@@ -24,7 +24,7 @@ assert len(rows) == 2 and rows[1][0] == "synthetic_full:NM_SYNTHETIC"
 observed = [float(value) for value in rows[1][1:]]
 assert len(observed) == 501
 
-# 测试区域位于染色体边界；ngsViz 先各裁去 20 bp buffer，再把中段缩放为 301 点。
+# The region reaches both chromosome ends; ngsViz trims 20 bp on each side and scales the middle to 301 points.
 middle = bin_mean(expected[20:-20], 301)
 transformed = [0.0] * 501
 transformed[100] = middle[0] / 2

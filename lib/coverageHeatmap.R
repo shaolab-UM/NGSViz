@@ -322,9 +322,10 @@ mergeMultiVisResult <- function(json_path, out_path = ""){
   
   # Unify the Y-axis limits for the top curve plots
   max_densities <- sapply(all_df_list, function(df) {
-    df %>% group_by(XAsis) %>% summarise(m = mean(Coverage, na.rm=TRUE)) %>% pull(m) %>% max(na.rm=TRUE)
+    df %>% group_by(Split, XAsis) %>% summarise(m = mean(Coverage, na.rm=TRUE), .groups = "drop") %>% pull(m) %>% max(na.rm=TRUE)
   })
-  global_ylim <- c(0, max(max_densities) * 1.1)
+  y_axis_multiplier <- plot_paras$y_axis_multiplier %||% 1.1
+  global_ylim <- c(0, max(max_densities) * y_axis_multiplier)
   
   # ---- 2. Loop through and generate plots ----
   ht_list <- list()
@@ -546,5 +547,3 @@ packages <- c(
 if (!isTRUE(getOption("ngsviz.skip_dependency_loading"))) {
   checkRequiredPackages(packages)
 }
-
-

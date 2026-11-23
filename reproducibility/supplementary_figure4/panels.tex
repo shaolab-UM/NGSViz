@@ -1,0 +1,23 @@
+\documentclass{article}
+\usepackage{graphicx}
+\setlength{\paperwidth}{850.394bp}
+\setlength{\paperheight}{765.354bp}
+\pdfpagewidth=\paperwidth
+\pdfpageheight=\paperheight
+\pdfpageattr{/CropBox [15.37767 67.03393 817.0885 747.9362]}
+\pagestyle{empty}
+\newcommand{\panel}[1]{\includegraphics[scale=0.6496]{#1.pdf}}
+\newcommand{\panelletter}[1]{{\fontsize{20.6625bp}{24bp}\bfseries\selectfont#1}}
+% PDF positions are measured from the top-left page corner in this hook.
+\AddToHook{shipout/foreground}{%
+  \setlength{\unitlength}{1bp}%
+  \put(28.346,-355.742){\panel{A}}%
+  \put(453.543,-355.742){\panel{B}}%
+  \put(28.346,-698.308){\panel{C}}%
+  \put(25.998,-40.174){\panelletter{A}}%
+  \put(451.195,-40.174){\panelletter{B}}%
+  \put(25.998,-382.740){\panelletter{C}}%
+}
+\begin{document}
+\null
+\end{document}

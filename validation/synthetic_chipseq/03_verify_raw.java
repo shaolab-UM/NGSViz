@@ -12,7 +12,7 @@ import java.util.List;
 
 class VerifyRaw {
     public static void main(String[] args) throws Exception {
-        // 按实验设计固定片段长度与筛选参数。
+        // Fix fragment length and filters to match the experimental design.
         InputParameterAttributes.frag_len = 20;
         InputParameterAttributes.min_mapq = 20;
         InputParameterAttributes.strand_spec = "both";

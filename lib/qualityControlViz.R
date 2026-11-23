@@ -102,7 +102,9 @@ propressData <- function(json_path, row_merge_method = "mean"){
 }
 
 # correlation -------------------------------------------------------------
-corPlot <- function(json_path, heatmapMat_rowMerge, width = 600, height=600, dpi = 80){
+corPlot <- function(json_path, heatmapMat_rowMerge, width = 600, height = 600, dpi = 80,
+                    label_cex = 1.2, number_cex = 1.2, legend_cex = 1,
+                    legend_align = "c"){
   cor_matrix <- cor(heatmapMat_rowMerge)
   file_name <- sprintf("%s/correlation_plot.tiff", json_path)
   # plot
@@ -113,8 +115,10 @@ corPlot <- function(json_path, heatmapMat_rowMerge, width = 600, height=600, dpi
            diag = T,
            tl.col = "black",
            addgrid.col = "black",
-           tl.cex = 1.2,           
-           number.cex = 1.2, 
+           tl.cex = label_cex,
+           number.cex = number_cex,
+           cl.cex = legend_cex,
+           cl.align.text = legend_align,
            rect.lwd = 3,
            tl.srt = 45,
            addCoef.col = "grey",
@@ -128,8 +132,10 @@ corPlot <- function(json_path, heatmapMat_rowMerge, width = 600, height=600, dpi
            diag = T,
            tl.col = "black",
            addgrid.col = "black",
-           tl.cex = 1.2,           
-           number.cex = 1.2, 
+           tl.cex = label_cex,
+           number.cex = number_cex,
+           cl.cex = legend_cex,
+           cl.align.text = legend_align,
            rect.lwd = 3,
            tl.srt = 45,
            addCoef.col = "grey",
@@ -161,7 +167,7 @@ preparePcaPlotData <- function(coordinates, eigenvalues, dimensions = 2L) {
   list(data = plot_data, variance = variance)
 }
 
-runPCA <- function(heatmapMat_rowMerge, json_path){
+runPCA <- function(heatmapMat_rowMerge, json_path, width = NULL, height = NULL){
   plot_para_list <- getJsonFiles(json_path)
   plot_paras_name <- plot_para_list[[1]]
   plot_paras_path <- file.path(json_path, plot_paras_name)
@@ -185,8 +191,10 @@ runPCA <- function(heatmapMat_rowMerge, json_path){
     geom_text_repel(aes(label = rownames(pca_data)), size = 3) +
     myTheme(plot_paras)
   png_file <- sprintf("%s/PCA_plot.%s", json_path, plot_paras$file_type)
+  if (is.null(width)) width <- plot_paras$width
+  if (is.null(height)) height <- plot_paras$high
   ggsave(png_file, plot = pca_plot, dpi = plot_paras$dpi, 
-         width = plot_paras$width, height = plot_paras$high, units = "cm")
+         width = width, height = height, units = "cm")
   return(pca_plot)
 }
 

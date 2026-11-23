@@ -15,6 +15,7 @@ The project provides three supported user interfaces:
 - [Installation](#installation)
 - [Configuration and reference databases](#configuration-and-reference-databases)
 - [Quick start](#quick-start)
+- [Manuscript reproducibility](reproducibility/README.md)
 - [Command-line interface](#command-line-interface)
 - [R Shiny graphical interface](#r-shiny-graphical-interface)
 - [AI agent usage](#ai-agent-usage)
