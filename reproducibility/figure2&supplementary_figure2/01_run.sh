@@ -1,17 +1,41 @@
 #!/usr/bin/env bash
 set -euo pipefail
+usage() {
+  echo "Usage: $0 {ngsViz|deepTools|ngsplot} {1|4} --bam-dir DIR [--jar FILE --db FILE]" >&2
+}
+if (( $# < 2 )); then usage; exit 2; fi
 tool=$1
 cores=$2
-[[ $cores == 1 || $cores == 4 ]]
+shift 2
+[[ $tool == ngsViz || $tool == deepTools || $tool == ngsplot ]] || { usage; exit 2; }
+[[ $cores == 1 || $cores == 4 ]] || { usage; exit 2; }
 root=$(cd "$(dirname "$0")" && pwd)
-repo=$(cd "$root/../.." && pwd)
-bam_dir=${BENCH_BAM_DIR:-"$repo/../Test/性能测试数据"}
+bam_dir=
+jar=
+db=
+while (( $# )); do
+  case "$1" in
+    --bam-dir|--jar|--db)
+      [[ $# -ge 2 && -n $2 ]] || { usage; exit 2; }
+      case "$1" in
+        --bam-dir) bam_dir=$2;;
+        --jar) jar=$2;;
+        --db) db=$2;;
+      esac
+      shift 2;;
+    -h|--help) usage; exit 0;;
+    *) usage; exit 2;;
+  esac
+done
+[[ -n $bam_dir && -d $bam_dir ]] || { echo "Specify an existing directory with --bam-dir" >&2; exit 2; }
 fractions=(0.1 0.25 0.5 0.75 1.0)
-[[ $tool == ngsViz || $tool == deepTools || $tool == ngsplot ]]
+for fraction in "${fractions[@]}"; do
+  bam="$bam_dir/GSE208913_H3K27me3_$fraction.sorted.bam"
+  [[ -f $bam && -f $bam.bai ]] || { echo "Missing BAM or index: $bam[.bai]" >&2; exit 2; }
+done
 if [[ $tool == ngsViz ]]; then
+  [[ -n $jar && -f $jar && -n $db && -f $db ]] || { echo "ngsViz requires --jar FILE and --db FILE" >&2; exit 2; }
   java=$(command -v "${JAVA:-java}")
-  jar=${JAR:-"$repo/../Test/archive/NGSViz-1.3.jar"}
-  db=${HG38_DB:-"$repo/database/genomeCoordinate.db"}
   # The archived benchmark JAR is not interchangeable with a later v1.3 build.
   expected=b3ef84d4f0415d7c22619412720dc2ce39bf3dfa3a1af59ad1edf6ba5fc51b8d
   [[ $(sha256sum "$jar" | awk '{print $1}') == "$expected" ]] || { echo "Benchmark JAR checksum mismatch: $jar" >&2; exit 1; }

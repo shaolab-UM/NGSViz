@@ -12,7 +12,7 @@ Rscript "$BENCH/04_plot.R" "$BENCH/published_p1.csv" \
   "$BENCH/published_p4.csv" "$BENCH/replotted"
 ```
 
-Figure 2A–B shows elapsed time (mean ± SD). Supplementary Figure 2A–B shows peak RSS (mean ± SD); panel C shows the ratio of mean elapsed times, T1/T4, for the same tool and BAM fraction. A ratio above 1 indicates faster execution with four cores. The dashed line marks 1×. No panel D is generated. Memory values are calculated as GNU time %M / 1024 (MiB; labeled MB to retain the manuscript convention). The ratio uses group means, not the mean of per-run ratios.
+Figure 2A–B shows elapsed time (mean ± SD). Supplementary Figure 2A–B shows peak RSS (mean ± SD); panel C shows the ratio of mean elapsed times, T1/T4, for the same tool and BAM fraction. A ratio above 1 indicates faster execution with four cores. The dashed line marks 1×. Memory values are calculated as GNU time %M / 1024 (MiB; labeled MB to retain the manuscript convention). The ratio uses group means, not the mean of per-run ratios.
 
 Output: `figure2.{pdf,png}` and `Supplementary_Figure_2.{pdf,png}`. Use a new output directory if replotting again.
 
@@ -46,25 +46,21 @@ On Apple Silicon, enable Docker Desktop's Rosetta x86-64 emulation to match the 
 
 Data source: [GEO GSE208913](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE208913), [ENCODE ENCSR337LGY](https://www.encodeproject.org/experiments/ENCSR337LGY/), H3K27me3 ChIP-seq aligned to GRCh38.
 
-Provide the original five indexed BAM files with names `GSE208913_H3K27me3_<fraction>.sorted.bam`, where fraction is `0.1`, `0.25`, `0.5`, `0.75`, or `1.0`, and matching `.bam.bai` indexes. The benchmark starts from these prepared BAM files; the exact original subsampling commands and random seed were not recovered, so newly subsampled BAMs are not guaranteed to be identical.
+Provide the original five indexed BAM files with names `GSE208913_H3K27me3_<fraction>.sorted.bam`, where fraction is `0.1`, `0.25`, `0.5`, `0.75`, or `1.0`, and matching `.bam.bai` indexes. The benchmark starts from these prepared BAM files.
 
-Default inputs (paths relative to repository root):
+Input paths must be provided by the user at runtime. Example placeholders (replace them with your actual paths):
 
-| Input | Location |
-| --- | --- |
-| BAM and BAI files | `../Test/性能测试数据/` |
-| Original ngsViz JAR | `../Test/archive/NGSViz-1.3.jar` |
-| ngsViz SQLite database | `database/genomeCoordinate.db` |
-| deepTools regions | `reproducibility/figure2&supplementary_figure2/hg38_genebody_deeptools.bed` |
+| Argument | Example path | Purpose |
+| --- | --- | --- |
+| `--bam-dir` | `/path/to/benchmark_bams` | Directory containing the five indexed BAM files |
+| `--jar` | `/path/to/NGSViz-1.3.jar` | Original benchmark ngsViz executable |
+| `--db` | `/path/to/genomeCoordinate.db` | hg38 RefSeq SQLite database |
 
-The [ngsViz database archive](https://doi.org/10.5281/zenodo.19846457) is referenced in the repository reproduction guide. Verify that the retrieved database matches the benchmark checksum. The original JAR is required for exact executable identity; a later v1.3 JAR at the repository root is not byte-identical. BAMs, JAR and SQLite database are not bundled in this directory.
+The deepTools BED6 regions file is included as `hg38_genebody_deeptools.bed` in this directory; its location is resolved relative to the scripts. No BAM, JAR, or database path is hard-coded in the runner.
 
-SHA-256 checksums:
-- JAR: `b3ef84d4f0415d7c22619412720dc2ce39bf3dfa3a1af59ad1edf6ba5fc51b8d`
-- SQLite DB: `4f48c6e95f72a9193b4e5b6ae51ab0fc06f7418a452c561b6734cd17c8b3629f`
-- BED6: `9ae62e0d89f82f9bf8b2d49a8025bbc49a4b69d3226dcb282dd548c2e414b30e`
+The [ngsViz database archive](https://doi.org/10.5281/zenodo.19846457) is referenced in the repository reproduction guide. The original JAR is required for exact executable identity; a later v1.3 JAR at the repository root is not byte-identical. BAMs, JAR and SQLite database are not bundled in this directory.
 
-Override inputs with `BENCH_BAM_DIR`, `JAR`, and `HG38_DB` (relative to the working directory or absolute). The scripts resolve repository-relative defaults at runtime, and generated CLI request JSON files contain resolved runtime paths.
+Pass `--bam-dir`, `--jar`, and `--db` to `09_run_all.sh`, or forward the relevant arguments to individual tool scripts.
 
 ## 4. Rerun the benchmark
 
@@ -74,18 +70,37 @@ Override inputs with `BENCH_BAM_DIR`, `JAR`, and `HG38_DB` (relative to the work
 | deepTools | `04_deepTools_1core.sh` | `05_deepTools_4core.sh` |
 | ngs.plot | `06_ngsplot_1core.sh` | `07_ngsplot_4core.sh` |
 
-The following command mounts the repository and its sibling Test directory. Run it from the repository root; the mount location is chosen at runtime.
+Run this example from the repository root. Replace all `/path/to/...` values with host paths. The three inputs are mounted read-only and passed explicitly to the runner inside Docker.
 
 ```bash
 BENCH='reproducibility/figure2&supplementary_figure2'
+BAM_DIR='/path/to/benchmark_bams'
+JAR_FILE='/path/to/NGSViz-1.3.jar'
+DB_FILE='/path/to/genomeCoordinate.db'
+
 docker run --rm --platform linux/amd64 \
   --user "$(id -u):$(id -g)" -e HOME=/tmp \
-  -v "$(pwd)/..:/work" -w "/work/$(basename "$PWD")" \
+  -v "$(pwd):/work/repo" -w /work/repo \
+  -v "$BAM_DIR:/inputs/bams:ro" \
+  -v "$JAR_FILE:/inputs/NGSViz-1.3.jar:ro" \
+  -v "$DB_FILE:/inputs/genomeCoordinate.db:ro" \
   --entrypoint /bin/bash ngsviz-benchmark:50runs \
-  "$BENCH/09_run_all.sh"
+  "$BENCH/09_run_all.sh" \
+  --bam-dir /inputs/bams \
+  --jar /inputs/NGSViz-1.3.jar \
+  --db /inputs/genomeCoordinate.db
 ```
 
-Alternatively, run the six scripts sequentially inside a configured Linux container, with Java, R/jsonlite, deepTools, ngs.plot and GNU time available. Set `JAVA`, `DEEPTOOLS_BIN`, `NGSPLOT_CMD` or `GNU_TIME` to override executable locations. The existing ngs.plot `NGSPLOT` environment variable denotes its installation directory, not the executable.
+Alternatively, inside an already configured Linux container, supply paths directly:
+
+```bash
+bash "$BENCH/09_run_all.sh" \
+  --bam-dir /path/to/benchmark_bams \
+  --jar /path/to/NGSViz-1.3.jar \
+  --db /path/to/genomeCoordinate.db
+```
+
+Each of the six tool-specific entry scripts also accepts these named arguments. For deepTools and ngs.plot alone, only `--bam-dir` is required; ngsViz additionally requires `--jar` and `--db`. Set `JAVA`, `DEEPTOOLS_BIN`, `NGSPLOT_CMD` or `GNU_TIME` to override executable locations. The existing ngs.plot `NGSPLOT` environment variable denotes its installation directory, not the executable.
 
 `00_prepare_ngsViz.R` generates and `01_run.sh` validates the ngsViz requests before timing. Completed outputs are skipped on restart; incomplete outputs cause the run to stop. Do not reuse generated requests or results after changing input paths or data. Use a fresh working checkout for a new benchmark. Progress:
 
@@ -116,7 +131,3 @@ Rscript "$BENCH/04_plot.R" "$BENCH/summary/performance_p1.csv" \
 GNU time records wall-clock elapsed time (%e) and peak RSS (%M, KiB), together with CPU usage, I/O and exit status. Peak RSS is not the sum of concurrent child-process memory. Because annotation, filtering, scaling and timed scope differ across tools, the benchmark compares the configured workflows rather than identical algorithms.
 
 Each run writes `performance.tsv`, `command.txt`, stdout/stderr logs and tool-specific outputs under `results/p{1,4}/<tool>/run_<n>/<fraction>/`. The summary script requires 50 successful runs per group and writes `summary/performance_p1.csv` and `summary/performance_p4.csv`. The archived 1,500 measurements all have exit code 0 and positive, finite elapsed time and peak RSS.
-
-## Verification
-
-The two archived CSVs were reproduced byte-for-byte by summarizing the existing 1,500 timing files in the original container. Replotting succeeded in the original R 4.3.1 container and in R 4.5.0 on the host; the two host PNGs were identical to the updated manuscript figures. All 500 ngsViz requests were generated, and representative 1- and 4-thread requests passed CLI validation. A fresh Dockerfile build and a new full 1,500-run benchmark have not been tested.
