@@ -25,8 +25,14 @@ panel <- function(s, tag, title, ylab) {
   for (tool in tools) {
     z <- s[s[, "Tool"] == tool, , drop = FALSE]
     lines(z[, "Fraction"], z[, "Mean"], col = cols[tool], lwd = 2.8)
-    arrows(z[, "Fraction"], z[, "Mean"] - z[, "SD"], z[, "Fraction"], z[, "Mean"] + z[, "SD"],
-           angle = 90, code = 3, length = 0.04, col = cols[tool], lwd = 2)
+    # Draw SD bars explicitly to retain very short error bars.
+    x <- z$Fraction
+    lo <- z$Mean - z$SD
+    hi <- z$Mean + z$SD
+    cap <- xinch(0.04)
+    segments(x, lo, x, hi, col = cols[tool], lwd = 2)
+    segments(x - cap, lo, x + cap, lo, col = cols[tool], lwd = 2)
+    segments(x - cap, hi, x + cap, hi, col = cols[tool], lwd = 2)
     points(z[, "Fraction"], z[, "Mean"], pch = 16, cex = 1.25, col = cols[tool])
   }
   mtext(tag, side = 3, line = 0.35, adj = 0.08, font = 2, cex = 1.35)
@@ -77,14 +83,14 @@ figure <- function(a, b, ylab, stem) {
 }
 supplementary_figure <- function(time_p1, time_p4, memory_p1, memory_p4) {
   draw <- function() {
-    layout(rbind(c(1, 2, 5), c(3, 4, 5)), widths = c(1, 1, 0.42))
+    layout(rbind(c(1, 2, 4), c(3, 0, 4)), widths = c(1, 1, 0.42))
     par(mar = c(4.4, 4.8, 2.0, 0.5), mgp = c(2.8, 0.7, 0))
     panel(memory_p1, "A", "Single thread", "Max resident memory (MB)")
     panel(memory_p4, "B", "4 threads", "Max resident memory (MB)")
     ratio_panel(time_p1, time_p4, "C", "4-core speedup",
                 "Elapsed time ratio (T1/T4)", c(0.9, 2.70), c(1, 1.5, 2, 2.5))
-    ratio_panel(memory_p1, memory_p4, "D", "Peak memory ratio",
-                "Max RSS ratio (M1/M4)", c(0.75, 1.40), c(0.8, 1, 1.2, 1.4))
+    # ratio_panel(memory_p1, memory_p4, "D", "Peak memory ratio",
+    # "Max RSS ratio (M1/M4)", c(0.75, 1.40), c(0.8, 1, 1.2, 1.4))
     tool_legend()
   }
   save_figure(draw, "Supplementary_Figure_2", 9.4)
@@ -95,6 +101,5 @@ time_p1 <- stat(p1, "ElapsedTime_s")
 time_p4 <- stat(p4, "ElapsedTime_s")
 memory_p1 <- stat(p1, "MaxMemory_MB")
 memory_p4 <- stat(p4, "MaxMemory_MB")
-figure(time_p1, time_p4, "Elapsed time (s)", "elapsed_time_threads")
-figure(memory_p1, memory_p4, "Max resident memory (MB)", "max_resident_memory_threads")
+figure(time_p1, time_p4, "Elapsed time (s)", "figure2")
 supplementary_figure(time_p1, time_p4, memory_p1, memory_p4)

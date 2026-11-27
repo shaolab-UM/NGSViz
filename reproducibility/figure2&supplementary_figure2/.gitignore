@@ -1,0 +1,9 @@
+config/
+requests/
+results/
+summary/
+figures/
+replotted/
+validation/
+run.log
+.Rhistory

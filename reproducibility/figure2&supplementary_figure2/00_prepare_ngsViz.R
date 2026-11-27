@@ -11,11 +11,19 @@ dir.create(file.path(root, "requests", paste0("p", cores)), recursive = TRUE, sh
 config <- list(versionNum = list(version = "1.3"), toolParas = list(
   tool_path = dirname(jar), db_path = db, tool_name = basename(jar), java_path = java))
 config_path <- file.path(root, "config/NGSViz_setting.json")
-if (!file.exists(config_path)) write_json(config, config_path, auto_unbox = TRUE, pretty = TRUE)
-for (run in 1:3) for (fraction in c("0.1", "0.25", "0.5", "0.75", "1.0")) {
+# Refuse to mix requests generated for different input locations.
+write_checked <- function(obj, path) {
+  json <- toJSON(obj, auto_unbox = TRUE, pretty = TRUE, null = "null")
+  if (file.exists(path)) {
+    stopifnot(identical(paste(readLines(path, warn = FALSE), collapse = "\n"), as.character(json)))
+  } else {
+    writeLines(json, path, useBytes = TRUE)
+  }
+}
+write_checked(config, config_path)
+for (run in seq_len(50L)) for (fraction in c("0.1", "0.25", "0.5", "0.75", "1.0")) {
   id <- paste0("p", cores, "_run_", run, "_", fraction)
   path <- file.path(root, "requests", paste0("p", cores), paste0(id, ".json"))
-  if (file.exists(path)) next
   request <- list(schema_version = "1.3", sample_id = id, sample_name = id,
     group_name = id, title = paste0("GSE208913_H3K27me3_", id), genome = "hg38",
     region = "genebody", signal_bam = file.path(bam_dir,
@@ -27,5 +35,5 @@ for (run in 1:3) for (fraction in c("0.1", "0.25", "0.5", "0.75", "1.0")) {
     fragment_length = 150L, cores = cores, batch_size = 500L, bin_method = "mean",
     strand_specific = "both", center_mode = FALSE, custom_bed = NULL,
     gene_subset = "all", create_result_folder = FALSE)
-  write_json(request, path, auto_unbox = TRUE, pretty = TRUE, null = "null")
+  write_checked(request, path)
 }

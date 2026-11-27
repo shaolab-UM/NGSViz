@@ -2,8 +2,8 @@
 
 | Figure | Data | Entry point and outputs |
 | --- | --- | --- |
-| Figure 2A–B | Original timing summaries for GSE208913 H3K27me3 with 1 and 4 threads | [benchmark/04_plot.R](benchmark/04_plot.R) → `elapsed_time_threads.{pdf,png}` |
-| Supplementary Figure 2A–D | Absolute peak RSS (A–B), elapsed-time ratio (C), and peak RSS ratio (D) from the same benchmark runs | [benchmark/04_plot.R](benchmark/04_plot.R) → `Supplementary_Figure_2.{pdf,png}` |
+| Figure 2A–B | GSE208913 H3K27me3 benchmark, 50 runs per tool, BAM fraction, and thread count | [04_plot.R](figure2&supplementary_figure2/04_plot.R) → `figure2.{pdf,png}` |
+| Supplementary Figure 2A–C | Peak RSS (A–B) and elapsed-time speedup (C) from the same 50-run benchmark | [04_plot.R](figure2&supplementary_figure2/04_plot.R) → `Supplementary_Figure_2.{pdf,png}` |
 | Figure 3A–G | Five ENCODE BAM files with hg38 or mm10 RefSeq annotations | [Figure 3 scripts](figure3/) → `feature_figure_A_to_G.{pdf,png,tiff}` |
 | Figure 4A–D | GSE186239 Cal27 NSD1WT/KO H3K36me2 CUT&Tag | [figure4/01_plot_profiles.R](figure4/01_plot_profiles.R) → `GSE186239_H3K36me2_ABCD_ngsViz.{pdf,png}` and an aggregate profiles CSV |
 | Figure 5 | ngsViz and ngs.plot average profiles for GSE186239 | [figure5/01_plot_correlation.R](figure5/01_plot_correlation.R) → correlation scatter plots in PDF and PNG and two CSV files |
@@ -12,31 +12,30 @@
 
 Run the example commands from the repository root. To run the scripts from another directory, use their absolute paths. Replace `/path/to/...` and `/scratch/...` with local paths. Use a new output directory for each run.
 
-Computation requires Python 3, Bash, Java 17 or later, an ngsViz v1.3 JAR with native CLI support, and SQLite annotations that match the BAM files. Build the JAR using the [installation instructions](../README.md#build-the-java-application) and obtain reference databases from the [database archive](https://doi.org/10.5281/zenodo.19846457). Use `--java` to override the Java executable on `PATH`. Figure 3 requires the repository's [R environment and dependencies](../README.md#create-the-complete-conda-environment) and `magick`. Figure assembly uses Arial for the panel labels. Figure 4 requires `data.table`, `ggplot2`, `jsonlite`, `patchwork`, and `zoo`. Replotting the original benchmark summaries requires only R.
+Computation requires Python 3, Bash, Java 17 or later, an ngsViz v1.3 JAR with native CLI support, and SQLite annotations that match the BAM files. Build the JAR using the [installation instructions](../README.md#build-the-java-application) and obtain reference databases from the [database archive](https://doi.org/10.5281/zenodo.19846457). Use `--java` to override the Java executable on `PATH`. Figure 3 requires the repository's [R environment and dependencies](../README.md#create-the-complete-conda-environment) and `magick`. Figure assembly uses Arial for the panel labels. Figure 4 requires `data.table`, `ggplot2`, `jsonlite`, `patchwork`, and `zoo`. Replotting the archived 50-run benchmark measurements requires only base R.
 
 ## Figure 2 and Supplementary Figure 2
 
-### Replot the published benchmark results
+The benchmark compares ngsViz, deepTools, and ngs.plot using five BAM fractions from [GEO GSE208913](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE208913) (H3K27me3 ChIP-seq, hg38), with 1 and 4 threads and 50 repeated runs per combination (1,500 measurements in total).
 
-Each of `published_p1.csv` and `published_p4.csv` contains 45 measurements. The absolute-value panels show the mean and standard deviation of three runs for each tool, BAM fraction, and thread count. Peak memory uses the original conversion, `GNU time %M / 1024`. The resulting values are in MiB, and the original figure labels them as MB.
+### Replot the archived benchmark measurements
 
-In Supplementary Figure 2C, each point is the mean single-thread elapsed time divided by the mean four-core elapsed time for the same tool and BAM fraction. Panel D uses the same calculation for peak RSS. The dashed line at 1× marks equal elapsed time or peak RSS.
+The included `published_p1.csv` and `published_p4.csv` each contain 750 measurements. Figure 2A–B shows elapsed time (mean ± SD). Supplementary Figure 2A–B shows peak RSS (mean ± SD), and panel C shows the ratio of mean single-thread to mean four-thread elapsed time (T1/T4). The dashed line at 1× marks equal elapsed time. Peak RSS is converted from KiB to MiB by dividing by 1024 and labeled MB to retain the manuscript convention.
+
+Run from the repository root:
 
 ```bash
-Rscript reproducibility/benchmark/04_plot.R \
-  reproducibility/benchmark/published_p1.csv \
-  reproducibility/benchmark/published_p4.csv /scratch/benchmark-published
+BENCH='reproducibility/figure2&supplementary_figure2'
+Rscript "$BENCH/04_plot.R" \
+  "$BENCH/published_p1.csv" \
+  "$BENCH/published_p4.csv" "$BENCH/replotted"
 ```
 
-The output directory contains Figure 2 (`elapsed_time_threads.{pdf,png}`), Supplementary Figure 2A–D (`Supplementary_Figure_2.{pdf,png}`), and the standalone absolute peak RSS panels (`max_resident_memory_threads.{pdf,png}`).
+The output directory contains Figure 2 (`figure2.{pdf,png}`) and Supplementary Figure 2A–C (`Supplementary_Figure_2.{pdf,png}`). Use a new output directory for subsequent runs.
 
 ### Rerun the benchmark
 
-[GEO GSE208913](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE208913) corresponds to [ENCODE ENCSR337LGY](https://www.encodeproject.org/experiments/ENCSR337LGY/). The benchmark BAM files follow the naming pattern `GSE208913_H3K27me3_<fraction>.sorted.bam`, with fractions of `0.1`, `0.25`, `0.5`, `0.75`, and `1.0`. Use the archived CSV files above to reproduce the timing points in the manuscript.
-
-The original benchmark ran in a Linux/amd64 container under Rosetta 2 on an Apple M4 Mac mini, using Java 17, deepTools 3.5.6, ngs.plot 2.63, and GNU time. The SHA-256 checksum of the original v1.3 benchmark JAR is `b3ef84d4f0415d7c22619412720dc2ce39bf3dfa3a1af59ad1edf6ba5fc51b8d`. This directory includes the 19,303-row [deepTools BED6 file](benchmark/hg38_genebody_deeptools.bed) used in the benchmark. See the [original benchmark parameters](benchmark/README.md) for BAM fractions, tool settings, and the scope of each timing measurement. The timed steps were ngsViz Java computation, deepTools BAM-to-bigWig conversion and coverage matrix computation, and native ngs.plot computation and plotting.
-
-Run the six original entry points documented in the [benchmark README](benchmark/README.md), then use the summary and plotting commands in the same directory to process the new results.
+See the [benchmark reproduction guide](figure2&supplementary_figure2/README.md) for the Docker environment, software versions, reference databases, required BAM files and JAR, analysis parameters, checksums, and commands for rerunning all 1,500 measurements. The original runs used a Linux/amd64 container on an Apple M4 Mac mini under Rosetta 2. The directory includes a Dockerfile and a deepTools Conda package lock.
 
 ## Figure 3A–G
 

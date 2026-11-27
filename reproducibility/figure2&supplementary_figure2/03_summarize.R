@@ -6,7 +6,7 @@ tools <- c("deeptools", "ngsplot", "ngsViz")
 fractions <- c("0.1", "0.25", "0.5", "0.75", "1.0")
 
 summarize_runs <- function(cores) {
-  grid <- expand.grid(Sample = fractions, Run = 1:3, Tool = tools, stringsAsFactors = FALSE)
+  grid <- expand.grid(Sample = fractions, Run = seq_len(50L), Tool = tools, stringsAsFactors = FALSE)
   rows <- lapply(seq_len(nrow(grid)), function(i) {
     run <- grid[i, ]
     tool_dir <- if (run$Tool == "deeptools") "deepTools" else run$Tool
@@ -26,6 +26,6 @@ summarize_runs <- function(cores) {
 
 p1 <- summarize_runs(1L)
 p4 <- summarize_runs(4L)
-stopifnot(dir.create(out, recursive = TRUE))
+dir.create(out, recursive = TRUE, showWarnings = FALSE)
 write.csv(p1, file.path(out, "performance_p1.csv"), row.names = FALSE)
 write.csv(p4, file.path(out, "performance_p4.csv"), row.names = FALSE)
